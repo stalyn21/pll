@@ -4,9 +4,9 @@ In process
 ## example.tcf
 
 ```
-b = 2;
-c = 5 and 5 or b;
-d = 133 and c or b;
+b = 1;
+c = True and False or 0;
+d = False and c or b;
 print b;
 print c;
 ```
@@ -69,7 +69,7 @@ AssignmentStatement: var=ID '=' expr=Expression;
 Expression: Conjunction;
 Conjunction: Disjunction ('and' Disjunction)*;
 Disjunction: Value ('or' Value)*;
-Value: ID | INT | ('(' Expression ')');
+Value: ID | 0 | 1 | ('(' Expression ')');
 ```
 
 ## pll.py
