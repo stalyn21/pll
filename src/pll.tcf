@@ -1,0 +1,9 @@
+b -> 0;
+c -> 1 | (1 & b);
+d -> (1 | (0 & c)) | b;
+e -> d & 0;
+
+console.print ( b );
+console.print ( c) ;
+console.print ( d );
+console.print (e );

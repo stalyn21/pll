@@ -1,0 +1,12 @@
+
+Program: statements*=Statement;
+Statement: (PrintStatement | AssignmentStatement) ';';
+PrintStatement: 'console.print' '(' var=ID ')';
+AssignmentStatement: var=ID '->' expr=Expression;
+Expression: val=Conjunction;
+Conjunction: base=Negation terms*=ExtraTerm;
+ExtraTerm: operator=Operator value=Negation;
+Operator: '&' | '|';
+Negation: base=Value factors*=ExtraFactor;
+ExtraFactor: operator='!' value=Value;
+Value: ID | INT | /[01]/ | BOOL | ('(' Expression ')');
