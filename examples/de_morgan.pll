@@ -1,0 +1,12 @@
+# De Morgan's laws: both lines print 1 whatever values p and q have.
+p := true;
+q := false;
+# Change p and q to try the other cases.
+
+print !(p & q) <-> (!p | !q);
+print !(p | q) <-> (!p & !q);
+
+# Precedence: ! binds tighter than &, & tighter than ^, ^ tighter than |,
+# | tighter than ->, and -> tighter than <->.
+print 1 | 0 & 0;          # 1 | (0 & 0) = 1, not (1 | 0) & 0 = 0
+print 0 -> 0 -> 0;        # 0 -> (0 -> 0) = 1, not (0 -> 0) -> 0 = 0

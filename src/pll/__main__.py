@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from pll.compiler import build
+from pll.compiler import CompileError, build
 
 
 def main(argv=None):
@@ -30,7 +30,14 @@ def main(argv=None):
     output = args.output or args.source.with_suffix("")
     if output == args.source:
         parser.error("the output would overwrite the source; use -o")
-    build(args.source, output, args.obj)
+    try:
+        build(args.source, output, args.obj)
+    except CompileError as err:
+        print(f"pll: {err}", file=sys.stderr)
+        return 1
+    except OSError as err:
+        print(f"pll: {err}", file=sys.stderr)
+        return 1
     return 0
 
 

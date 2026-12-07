@@ -1,12 +1,51 @@
+/*
+  pll grammar (textX).
+
+  Operators from highest to lowest precedence:
+    !    not            prefix
+    &    and            left associative
+    ^    xor            left associative
+    |    or             left associative
+    ->   implication    right associative
+    <->  equivalence    left associative
+*/
 
 Program: statements*=Statement;
-Statement: (PrintStatement | AssignmentStatement) ';';
-PrintStatement: 'console.print' '(' var=ID ')';
-AssignmentStatement: var=ID '->' expr=Expression;
-Expression: val=Conjunction;
-Conjunction: base=Negation terms*=ExtraTerm;
-ExtraTerm: operator=Operator value=Negation;
-Operator: '&' | '|';
-Negation: base=Value factors*=ExtraFactor;
-ExtraFactor: operator='!' value=Value;
-Value: ID | INT | /[01]/ | BOOL | ('(' Expression ')');
+
+Statement: (Print | Assignment) ';';
+
+Print: 'print' expr=Expression;
+
+Assignment: var=Name ':=' expr=Expression;
+
+Expression: Equivalence;
+
+Equivalence: operands=Implication ('<->' operands=Implication)*;
+
+// "a -> b -> c" is "a -> (b -> c)": the right side recurses.
+Implication: left=Disjunction ('->' right=Implication)?;
+
+Disjunction: operands=Xor ('|' operands=Xor)*;
+
+Xor: operands=Conjunction ('^' operands=Conjunction)*;
+
+Conjunction: operands=Negation ('&' operands=Negation)*;
+
+// `negated?='!'` would be optional and recurse forever; a plain match is not.
+Negation: (negated='!' operand=Negation) | operand=Atom;
+
+Atom: Literal | Variable | Group;
+
+Group: '(' expr=Expression ')';
+
+// Any number is accepted here; the compiler reports the ones that are not
+// 0 or 1 with their position, which reads better than a syntax error.
+Literal: value=/[0-9]+|true\b|false\b/;
+
+Variable: name=Name;
+
+Keyword: /(print|true|false)\b/;
+
+Name: !Keyword /[A-Za-z_][A-Za-z0-9_]*/;
+
+Comment: /#.*$/;

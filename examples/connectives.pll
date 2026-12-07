@@ -1,28 +1,10 @@
-and_1 -> 1 & 1;
-and_2 -> 1 & 0;
-and_3 -> 0 & 1;
-and_4 -> 0 & 0;
-console.print (and_1);
-console.print (and_2);
-console.print (and_3);
-console.print (and_4);
+# Truth table of every connective, row by row: (p, q) = (0,0), (0,1), (1,0), (1,1).
 
-or_1 -> 1 | 1;
-or_2 -> 1 | 0;
-or_3 -> 0 | 1;
-or_4 -> 0 | 0;
-console.print (or_1);
-console.print (or_2);
-console.print (or_3);
-console.print (or_4);
+print !0;
+print !1;
 
-imp_1 -> 0 | 1;
-imp_2 -> 0 | 0;
-imp_3 -> 1 | 1;
-imp_4 -> 1 | 0;
-console.print (imp_1);
-console.print (imp_2);
-console.print (imp_3);
-console.print (imp_4);
-
-
+print 0 & 0;  print 0 & 1;  print 1 & 0;  print 1 & 1;
+print 0 ^ 0;  print 0 ^ 1;  print 1 ^ 0;  print 1 ^ 1;
+print 0 | 0;  print 0 | 1;  print 1 | 0;  print 1 | 1;
+print 0 -> 0; print 0 -> 1; print 1 -> 0; print 1 -> 1;
+print 0 <-> 0; print 0 <-> 1; print 1 <-> 0; print 1 <-> 1;

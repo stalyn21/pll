@@ -1,10 +1,12 @@
+; Program entry for Linux x86-64: run the program, then exit.
+; From the ppci toydsl example (BSD-2-Clause, see LICENSE).
 
 section reset
 global start
-global toy_toy
+global pll_main
 global bsp_exit
 start:
-    call toy_toy
+    call pll_main
     call bsp_exit
 
 global bsp_syscall
