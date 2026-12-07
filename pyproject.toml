@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pll"
+version = "0.1.0"
+description = "A small propositional logic language compiled to Linux x86-64 executables with textX and ppci."
+readme = "README.md"
+license = "BSD-2-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Stalyn Javier Chancay Moreira" }]
+# ppci 0.5.8 imports cgitb, which was removed in Python 3.13.
+requires-python = ">=3.10,<3.13"
+dependencies = ["ppci==0.5.8", "textX>=4.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[project.scripts]
+pll = "pll.__main__:main"
+
+[tool.setuptools.package-data]
+pll = ["grammar.tx", "runtime/*"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
