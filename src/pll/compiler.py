@@ -57,8 +57,12 @@ class CompileError(Exception):
 
 
 def pack_string(txt):
-    """Encode a string as a c3 ``string``: a 32-bit length, then the bytes."""
-    return struct.pack("<I", len(txt)) + txt.encode("ascii")
+    """Encode a string as a c3 ``string``: a 32-bit length, then the bytes.
+
+    The text is UTF-8, so the length counts bytes, not characters.
+    """
+    data = txt.encode("utf-8")
+    return struct.pack("<I", len(data)) + data
 
 
 class Compiler:
@@ -209,7 +213,9 @@ def build(source_path, output_path, object_path=None):
     there (JSON), which is useful to inspect the generated code.
     """
     source_path = Path(source_path)
-    module = Compiler().compile(source_path.read_text(), str(source_path))
+    module = Compiler().compile(
+        source_path.read_text(encoding="utf-8"), str(source_path)
+    )
 
     program = api.ir_to_object([module], ARCH)
     runtime = api.c3c([str(RUNTIME / name) for name in RUNTIME_SOURCES], [], ARCH)

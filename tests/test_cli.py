@@ -15,7 +15,7 @@ EXAMPLES = Path(__file__).parent.parent / "examples"
 
 def output_of(executable):
     return subprocess.run(
-        [executable], capture_output=True, text=True, check=True, timeout=10
+        [executable], capture_output=True, encoding="utf-8", check=True, timeout=10
     ).stdout.splitlines()
 
 

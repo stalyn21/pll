@@ -1,13 +1,14 @@
 /*
   pll grammar (textX).
 
-  Operators from highest to lowest precedence:
-    !    not            prefix
-    &    and            left associative
-    ^    xor            left associative
-    |    or             left associative
-    ->   implication    right associative
-    <->  equivalence    left associative
+  Operators from highest to lowest precedence, each with an ASCII and a
+  Unicode spelling that can be mixed freely:
+    !    ¬    not            prefix
+    &    ∧    and            left associative
+    ^    ⊕    xor            left associative
+    |    ∨    or             left associative
+    ->   →    implication    right associative
+    <->  ↔    equivalence    left associative
 */
 
 Program: statements*=Statement;
@@ -20,19 +21,21 @@ Assignment: var=Name ':=' expr=Expression;
 
 Expression: Equivalence;
 
-Equivalence: operands=Implication ('<->' operands=Implication)*;
+Equivalence: operands=Implication (('<->' | '↔') operands=Implication)*;
 
 // "a -> b -> c" is "a -> (b -> c)": the right side recurses.
-Implication: left=Disjunction ('->' right=Implication)?;
+Implication: left=Disjunction (('->' | '→') right=Implication)?;
 
-Disjunction: operands=Xor ('|' operands=Xor)*;
+Disjunction: operands=Xor (('|' | '∨') operands=Xor)*;
 
-Xor: operands=Conjunction ('^' operands=Conjunction)*;
+Xor: operands=Conjunction (('^' | '⊕') operands=Conjunction)*;
 
-Conjunction: operands=Negation ('&' operands=Negation)*;
+Conjunction: operands=Negation (('&' | '∧') operands=Negation)*;
 
-// `negated?='!'` would be optional and recurse forever; a plain match is not.
-Negation: (negated='!' operand=Negation) | operand=Atom;
+// `negated?=` would be optional and recurse forever; a plain match is not.
+Negation: (negated=NotOperator operand=Negation) | operand=Atom;
+
+NotOperator: '!' | '¬';
 
 Atom: Literal | Variable | Group;
 

@@ -25,7 +25,11 @@ def run(tmp_path):
         executable = tmp_path / f"program{counter}"
         build(program, executable)
         result = subprocess.run(
-            [executable], capture_output=True, text=True, check=True, timeout=10
+            [executable],
+            capture_output=True,
+            encoding="utf-8",
+            check=True,
+            timeout=10,
         )
         return result.stdout.splitlines()
 

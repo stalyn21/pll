@@ -21,8 +21,11 @@ def compiler():
         ("a := 1\nprint a;", 2, 1, "syntax error: Expected"),
         ("a -> 1;", 1, 3, "syntax error: Expected ':='"),
         ("a := 1 ! 0;", 1, 8, "syntax error"),
-        ("print := 1;", 1, 7, "Expected '!' or a value or a variable or '('"),
+        ("print := 1;", 1, 7, "Expected '!' or '¬' or a value or a variable or '('"),
         ("print (1;", 1, 9, "syntax error"),
+        # Columns count characters, not UTF-8 bytes.
+        ("print ¬¬∧ x;", 1, 9, "Expected '!' or '¬' or a value"),
+        ("a := 1 ⇒ 0;", 1, 8, "Expected '&' or '∧'"),
     ],
 )
 def test_error_position_and_message(compiler, source, line, col, message):

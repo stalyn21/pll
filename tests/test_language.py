@@ -16,17 +16,27 @@ TRUTH_TABLES = {
 }
 
 
-@pytest.mark.parametrize("op", TRUTH_TABLES)
+UNICODE = {"&": "∧", "^": "⊕", "|": "∨", "->": "→", "<->": "↔"}
+ASCII = {u: a for a, u in UNICODE.items()}
+
+
+@pytest.mark.parametrize("op", [*TRUTH_TABLES, *UNICODE.values()])
 def test_truth_table(run, op):
     source = "".join(f"print {a} {op} {b};\n" for a, b in PAIRS)
     expected = [
-        f"{a} {op} {b}: {v}" for (a, b), v in zip(PAIRS, TRUTH_TABLES[op], strict=True)
+        f"{a} {op} {b}: {v}"
+        for (a, b), v in zip(PAIRS, TRUTH_TABLES[ASCII.get(op, op)], strict=True)
     ]
     assert run(source) == expected
 
 
 def test_negation(run):
     assert run("print !0; print !1; print !!1;") == ["!0: 1", "!1: 0", "!!1: 1"]
+
+
+def test_unicode_negation_and_mixed_spellings(run):
+    source = "p := ¬0;\nprint ¬p;\nprint ¬(p ∧ 0) ↔ (!p | ¬0);\nprint 0 → 0 -> 0;"
+    assert run(source) == ["¬p: 0", "¬(p ∧ 0) ↔ (!p | ¬0): 1", "0 → 0 -> 0: 1"]
 
 
 def test_true_and_false(run):

@@ -2,6 +2,7 @@
 
 Each expression is written with the fewest parentheses the precedence
 rules allow, so a wrong precedence or associativity changes the result.
+Every operator is spelled at random in ASCII or in Unicode.
 """
 
 import itertools
@@ -21,6 +22,14 @@ OPERATORS = {
     "->": lambda a, b: (1 - a) | b,
     "<->": lambda a, b: int(a == b),
 }
+SPELLINGS = {
+    "!": ["!", "¬"],
+    "&": ["&", "∧"],
+    "^": ["^", "⊕"],
+    "|": ["|", "∨"],
+    "->": ["->", "→"],
+    "<->": ["<->", "↔"],
+}
 CONSTANTS = {"0": 0, "1": 1, "true": 1, "false": 0}
 LEAVES = ["p", "q", "r", *CONSTANTS]
 
@@ -29,17 +38,18 @@ def generate(rng, depth):
     if depth == 0 or rng.random() < 0.25:
         return rng.choice(LEAVES)
     if rng.random() < 0.2:
-        return ("!", generate(rng, depth - 1))
+        return ("!", rng.choice(SPELLINGS["!"]), generate(rng, depth - 1))
     op = rng.choice(list(OPERATORS))
-    return (op, generate(rng, depth - 1), generate(rng, depth - 1))
+    spelling = rng.choice(SPELLINGS[op])
+    return (op, spelling, generate(rng, depth - 1), generate(rng, depth - 1))
 
 
 def evaluate(tree, env):
     if isinstance(tree, str):
         return env[tree] if tree in env else CONSTANTS[tree]
     if tree[0] == "!":
-        return 1 - evaluate(tree[1], env)
-    op, left, right = tree
+        return 1 - evaluate(tree[2], env)
+    op, _, left, right = tree
     return OPERATORS[op](evaluate(left, env), evaluate(right, env))
 
 
@@ -51,9 +61,9 @@ def render(tree):
     if isinstance(tree, str):
         return tree
     if tree[0] == "!":
-        inner = render(tree[1])
-        return "!" + (inner if precedence(tree[1]) == ATOM else f"({inner})")
-    op, left, right = tree
+        inner = render(tree[2])
+        return tree[1] + (inner if precedence(tree[2]) == ATOM else f"({inner})")
+    op, spelling, left, right = tree
     level = PRECEDENCE[op]
     right_assoc = op == "->"
     a, b = render(left), render(right)
@@ -61,7 +71,7 @@ def render(tree):
         a = f"({a})"
     if precedence(right) < level or (precedence(right) == level and not right_assoc):
         b = f"({b})"
-    return f"{a} {op} {b}"
+    return f"{a} {spelling} {b}"
 
 
 def test_random_expressions(run):

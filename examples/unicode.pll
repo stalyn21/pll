@@ -1,0 +1,8 @@
+# The same operators in Unicode; both spellings can be mixed.
+p := true;
+q := false;
+
+print ¬(p ∧ q) ↔ (¬p ∨ ¬q);
+print p ⊕ q;
+print p → q;
+print (p -> q) ↔ (¬p ∨ q);
