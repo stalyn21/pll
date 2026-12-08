@@ -23,6 +23,12 @@ pll = "pll.__main__:main"
 [tool.setuptools.package-data]
 pll = ["grammar.tx", "runtime/*"]
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+# ppci 0.5.8 imports cgitb, deprecated in Python 3.11 and removed in 3.13.
+filterwarnings = ["ignore:.*cgitb:DeprecationWarning"]
+
 [tool.ruff]
 line-length = 88
 target-version = "py310"
