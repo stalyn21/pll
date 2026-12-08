@@ -11,4 +11,4 @@ if sys.version_info >= (3, 13):
 from pll.compiler import CompileError, Compiler, build  # noqa: E402
 
 __all__ = ["CompileError", "Compiler", "build"]
-__version__ = "0.1.0"
+__version__ = "0.2.0"
