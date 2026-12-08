@@ -1,0 +1,10 @@
+# Truth tables. The variables of the expression take every combination of
+# values, in alphabetical order; assignments made before do not count.
+
+table p -> q;
+table ¬(p ∧ q) ↔ (¬p ∨ ¬q);       # De Morgan: always 1, a tautology
+
+# Modus ponens is a tautology too.
+table (p & (p -> q)) -> q;
+
+table rain ∧ cold → snow;

@@ -13,9 +13,12 @@
 
 Program: statements*=Statement;
 
-Statement: (Print | Assignment) ';';
+Statement: (Print | Table | Assignment) ';';
 
 Print: 'print' expr=Expression;
+
+// Prints the truth table of the expression over all of its variables.
+Table: 'table' expr=Expression;
 
 Assignment: var=Name ':=' expr=Expression;
 
@@ -47,7 +50,7 @@ Literal: value=/[0-9]+|true\b|false\b/;
 
 Variable: name=Name;
 
-Keyword: /(print|true|false)\b/;
+Keyword: /(print|table|true|false)\b/;
 
 Name: !Keyword /[A-Za-z_][A-Za-z0-9_]*/;
 

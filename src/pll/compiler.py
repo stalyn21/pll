@@ -15,7 +15,7 @@ from pathlib import Path
 
 from ppci import api, ir
 from ppci.irutils import verify_module
-from textx import get_location, metamodel_from_file
+from textx import get_children_of_type, get_location, metamodel_from_file
 from textx.exceptions import TextXSyntaxError
 
 PACKAGE = files("pll")
@@ -29,6 +29,9 @@ INT = ir.i32
 INT_SIZE = 4
 
 LITERALS = {"0": 0, "1": 1, "false": 0, "true": 1}
+
+# A table over n variables has 2**n rows; 16 variables is already 65536.
+MAX_TABLE_VARIABLES = 16
 
 # textX names terminals by their regular expression in syntax errors.
 READABLE = {
@@ -86,22 +89,32 @@ class Compiler:
             ) from None
 
         module = ir.Module("pll")
+        # The runtime functions in runtime/pll.c3.
         self.print_value = ir.ExternalProcedure("pll_print_value", [ir.ptr, INT])
-        module.add_external(self.print_value)
-        main = ir.Procedure("pll_main", ir.Binding.GLOBAL)
-        module.add_function(main)
-        self.block = ir.Block("entry")
-        main.entry = self.block
-        main.add_block(self.block)
+        self.print_line = ir.ExternalProcedure("pll_print_line", [ir.ptr])
+        self.print_cell = ir.ExternalProcedure("pll_print_cell", [INT, INT])
+        self.print_result = ir.ExternalProcedure("pll_print_result", [INT])
+        for external in (
+            self.print_value,
+            self.print_line,
+            self.print_cell,
+            self.print_result,
+        ):
+            module.add_external(external)
+        self.function = ir.Procedure("pll_main", ir.Binding.GLOBAL)
+        module.add_function(self.function)
+        self.block = self.new_block("entry")
+        self.function.entry = self.block
 
         self.variables = {}
-        self.labels = 0
+        compile_statement = {
+            "Print": self.compile_print,
+            "Table": self.compile_table,
+            "Assignment": self.compile_assignment,
+        }
         # textX returns an empty string, not a model, for an empty program.
         for statement in getattr(model, "statements", []):
-            if statement.__class__.__name__ == "Print":
-                self.compile_print(statement)
-            else:
-                self.compile_assignment(statement)
+            compile_statement[statement.__class__.__name__](statement)
 
         self.emit(ir.Exit())
         verify_module(module)
@@ -113,8 +126,7 @@ class Compiler:
         value = self.expression(assignment.expr)
         name = assignment.var
         if name not in self.variables:
-            alloc = self.emit(ir.Alloc(f"{name}_alloc", INT_SIZE, INT_SIZE))
-            self.variables[name] = self.emit(ir.AddressOf(alloc, f"{name}_addr"))
+            self.variables[name] = self.alloc(name)
         self.emit(ir.Store(value, self.variables[name]))
 
     def compile_print(self, statement):
@@ -124,6 +136,61 @@ class Compiler:
         )
         label_ptr = self.emit(ir.AddressOf(label, "label_ptr"))
         self.emit(ir.ProcedureCall(self.print_value, [label_ptr, value]))
+
+    def compile_table(self, statement):
+        """Print the truth table of an expression with a loop over its rows.
+
+        A counter goes from 0 to 2**n - 1; in each row, variable j (in
+        alphabetical order) takes bit n - 1 - j of the counter, so the first
+        variable is the most significant one and the rows come out in the
+        usual order: 0 0, 0 1, 1 0, 1 1.
+        """
+        names = sorted({v.name for v in get_children_of_type("Variable", statement)})
+        if len(names) > MAX_TABLE_VARIABLES:
+            raise self.error(
+                statement,
+                f"a table can have at most {MAX_TABLE_VARIABLES} variables, "
+                f"this one has {len(names)}",
+            )
+
+        header = " ".join([*names, "|", self.text(statement.expr)])
+        label = self.emit(ir.LiteralData(pack_string(header), "header"))
+        self.emit(
+            ir.ProcedureCall(
+                self.print_line, [self.emit(ir.AddressOf(label, "header_ptr"))]
+            )
+        )
+
+        # Inside the table its variables are bound to the row, not to earlier
+        # assignments: give them their own stack slots while it is compiled.
+        outer = self.variables
+        self.variables = {
+            **outer,
+            **{name: self.alloc(f"row_{name}") for name in names},
+        }
+        counter = self.alloc("row")
+        self.emit(ir.Store(self.const(0), counter))
+
+        loop = self.new_block("table_loop")
+        after = self.new_block("table_end")
+        self.emit(ir.Jump(loop))
+        self.block = loop
+
+        row = self.emit(ir.Load(counter, "row", INT))
+        for j, name in enumerate(names):
+            shift = self.const(len(names) - 1 - j)
+            bit = self.binop(self.binop(row, ">>", shift), "&", self.one())
+            self.emit(ir.Store(bit, self.variables[name]))
+            self.emit(ir.ProcedureCall(self.print_cell, [bit, self.const(len(name))]))
+        value = self.expression(statement.expr)
+        self.emit(ir.ProcedureCall(self.print_result, [value]))
+
+        following = self.binop(row, "+", self.one())
+        self.emit(ir.Store(following, counter))
+        rows = self.const(2 ** len(names))
+        self.emit(ir.CJump(following, "<", rows, loop, after))
+        self.block = after
+        self.variables = outer
 
     # Expressions: every rule of the grammar has a method with its name.
 
@@ -191,7 +258,20 @@ class Compiler:
         return self.binop(a, "^", b)
 
     def one(self):
-        return self.emit(ir.Const(1, "one", INT))
+        return self.const(1)
+
+    def const(self, value):
+        return self.emit(ir.Const(value, "const", INT))
+
+    def alloc(self, name):
+        """A stack slot for one truth value; returns its address."""
+        slot = self.emit(ir.Alloc(f"{name}_alloc", INT_SIZE, INT_SIZE))
+        return self.emit(ir.AddressOf(slot, f"{name}_addr"))
+
+    def new_block(self, name):
+        block = ir.Block(name)
+        self.function.add_block(block)
+        return block
 
     def emit(self, instruction):
         self.block.add_instruction(instruction)

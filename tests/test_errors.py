@@ -23,6 +23,13 @@ def compiler():
         ("a := 1 ! 0;", 1, 8, "syntax error"),
         ("print := 1;", 1, 7, "Expected '!' or '¬' or a value or a variable or '('"),
         ("print (1;", 1, 9, "syntax error"),
+        ("table := 1;", 1, 7, "syntax error"),
+        (
+            "a := 1;\ntable " + " | ".join(f"v{i}" for i in range(17)) + ";",
+            2,
+            1,
+            "a table can have at most 16 variables, this one has 17",
+        ),
         # Columns count characters, not UTF-8 bytes.
         ("print ¬¬∧ x;", 1, 9, "Expected '!' or '¬' or a value"),
         ("a := 1 ⇒ 0;", 1, 8, "Expected '&' or '∧'"),
@@ -37,6 +44,6 @@ def test_error_position_and_message(compiler, source, line, col, message):
     assert str(err).startswith(f"test.pll:{line}:{col}: ")
 
 
-@pytest.mark.parametrize("name", ["printer", "true_x", "false1", "_p", "P2"])
+@pytest.mark.parametrize("name", ["printer", "tablet", "true_x", "false1", "_p", "P2"])
 def test_names_that_start_like_keywords(compiler, name):
     compiler.compile(f"{name} := 1; print {name};")
